@@ -341,6 +341,34 @@
       box-shadow: 0 0 0 3px rgba(167,139,250,0.12);
     }
 
+    /* ── DAY PICKER ── */
+    .day-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .day-pick-btn {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 6px 13px;
+      border-radius: 99px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: opacity 0.15s, border-color 0.15s, transform 0.1s;
+      background: #f4f1eb;
+      color: #aaa;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .day-pick-btn:hover { opacity: 0.85; transform: scale(1.04); }
+
+    .day-pick-btn.active {
+      border-color: currentColor;
+      opacity: 1;
+    }
+
     /* ── COLOR PICKER ── */
     .color-block { margin-bottom: 22px; }
 
@@ -472,24 +500,16 @@
         <input type="text" id="fName" placeholder="Ex: Reunião de equipe" autocomplete="off">
       </div>
       <div class="field">
-        <label for="fDay">Dia da semana</label>
-        <select id="fDay">
-          <option value="seg">Segunda-feira</option>
-          <option value="ter">Terça-feira</option>
-          <option value="qua">Quarta-feira</option>
-          <option value="qui">Quinta-feira</option>
-          <option value="sex">Sexta-feira</option>
-          <option value="sab">Sábado</option>
-          <option value="dom">Domingo</option>
-        </select>
-      </div>
-      <div class="field">
         <label for="fTime">Horário</label>
         <input type="time" id="fTime" value="09:00">
       </div>
-      <div class="field span2">
-        <label for="fLabel">Rótulo <span style="font-weight:400;letter-spacing:0;text-transform:none;color:#ccc">(máx. 16 caracteres)</span></label>
+      <div class="field">
+        <label for="fLabel">Rótulo <span style="font-weight:400;letter-spacing:0;text-transform:none;color:#ccc">(máx. 16)</span></label>
         <input type="text" id="fLabel" placeholder="Ex: Trabalho, Academia" maxlength="16" autocomplete="off">
+      </div>
+      <div class="field span2">
+        <label>Dias da semana</label>
+        <div class="day-picker" id="dayPicker"></div>
       </div>
     </div>
 
@@ -531,6 +551,7 @@
   ];
 
   let pickedColor = '#8b5cf6';
+  let selectedDays = new Set(['seg']);
 
   // ── DAYS ──────────────────────────────────────────────────────────────────
 
@@ -720,6 +741,30 @@
       </div>`;
   }
 
+  // ── DAY PICKER ───────────────────────────────────────────────────────────
+
+  function buildDayPicker() {
+    const picker = document.getElementById('dayPicker');
+    picker.innerHTML = DAY_ORDER.map(day => {
+      const { bg, fg } = DAY_PILL[day];
+      const active = selectedDays.has(day);
+      return `<button type="button" class="day-pick-btn ${active ? 'active' : ''}"
+        style="background:${active ? bg : '#f4f1eb'};color:${active ? fg : '#aaa'}"
+        data-day="${day}"
+        onclick="toggleDay('${day}')">${DAY_ABBR[day]}</button>`;
+    }).join('');
+  }
+
+  function toggleDay(day) {
+    if (selectedDays.has(day)) {
+      if (selectedDays.size === 1) return; // mínimo 1 dia
+      selectedDays.delete(day);
+    } else {
+      selectedDays.add(day);
+    }
+    buildDayPicker();
+  }
+
   // ── COLOR PICKER ──────────────────────────────────────────────────────────
 
   function buildSwatches() {
@@ -759,20 +804,19 @@
 
   function addTask() {
     const nome    = document.getElementById('fName').value.trim();
-    const dia     = document.getElementById('fDay').value;
     const horario = document.getElementById('fTime').value;
     const rotulo  = document.getElementById('fLabel').value.trim();
 
     if (!nome) { document.getElementById('fName').focus(); return; }
 
-    const task = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
-      nome, dia, horario, rotulo,
-      cor: pickedColor
-    };
-
     const tasks = loadTasks();
-    tasks.push(task);
+    selectedDays.forEach(dia => {
+      tasks.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2,7) + dia,
+        nome, dia, horario, rotulo,
+        cor: pickedColor
+      });
+    });
     saveTasks(tasks);
 
     document.getElementById('fName').value  = '';
@@ -798,6 +842,7 @@
 
   // ── INIT ──────────────────────────────────────────────────────────────────
 
+  buildDayPicker();
   buildSwatches();
   render();
 </script>
